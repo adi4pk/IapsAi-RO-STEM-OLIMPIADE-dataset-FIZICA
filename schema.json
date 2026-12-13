@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RO-STEM-Olimpiade Fizica - subiect complet",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "materie",
+    "clasa",
+    "an",
+    "etapa",
+    "nr_problema",
+    "enunt",
+    "subpuncte",
+    "imagini",
+    "are_figura",
+    "autori",
+    "sursa_url",
+    "fisier_sursa",
+    "sursa_originala",
+    "licenta"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^fizica-(199[5-9]|20[0-1][0-9]|202[0-6])-(ojf|onf)-(?:[5-9]|1[0-2])-p[1-9][0-9]*$"
+    },
+    "materie": {
+      "const": "fizica"
+    },
+    "clasa": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 12
+    },
+    "an": {
+      "type": "integer",
+      "minimum": 1995,
+      "maximum": 2026
+    },
+    "etapa": {
+      "enum": [
+        "judeteana",
+        "nationala"
+      ]
+    },
+    "nr_problema": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "titlu": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "enunt": {
+      "type": "string",
+      "minLength": 1
+    },
+    "subpuncte": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/subpunct"
+      }
+    },
+    "imagini": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "are_figura": {
+      "type": "boolean"
+    },
+    "autori": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "sursa_url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "fisier_sursa": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sursa_originala": {
+      "const": "cnic"
+    },
+    "licenta": {
+      "type": "string",
+      "minLength": 1
+    },
+    "pagina_sursa": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    }
+  },
+  "$defs": {
+    "subpunct": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identificator",
+        "enunt"
+      ],
+      "properties": {
+        "identificator": {
+          "type": "string",
+          "minLength": 1
+        },
+        "enunt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subpuncte": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/subpunct"
+          }
+        },
+        "ipoteze": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ipoteza"
+          },
+          "description": "Ipoteze ale acestei sectiuni sau ale acestui subpunct, nu cerinte independente."
+        }
+      }
+    },
+    "ipoteza": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identificator",
+        "enunt"
+      ],
+      "properties": {
+        "identificator": {
+          "type": "string",
+          "minLength": 1
+        },
+        "enunt": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

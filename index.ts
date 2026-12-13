@@ -66,4 +66,4 @@ const url = `${GLOBAL_URL}/${fileName}`;
 }
 
 // main();
-await downloadPdf(1998, 10, "ONF");
+await downloadPdf(2024, 10, "ONF");
