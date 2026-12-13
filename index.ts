@@ -4,6 +4,7 @@ import fs from "node:fs/promises";
 
 import { GLOBAL_URL } from "./config.js";
 import type { config } from "node:process";
+import { getDirectory } from "./util.js";
 
 const url = "https://cnic.ro/olimpiade/docs/2024_ONF_10_subiect.pdf";
 
@@ -35,17 +36,12 @@ console.log(urls.slice(0, 5));
 async function downloadPdf(year: number, grade: number, competition: "OJF" | "ONF") {
 
 
-const fileName =  `${year}_OJF_${String(grade).padStart(2, "0")}_subiect.pdf`;
+const fileName =  `${year}_${competition}_${String(grade).padStart(2, "0")}_subiect.pdf`;
 const url = `${GLOBAL_URL}/${fileName}`;
 
     console.log("Downloading from:", url);
 
-    const directory = path.join(
-        "downloads",
-        String(year),
-        competition,
-        String(grade),
-    );
+    const directory = getDirectory(year, grade, competition, "pdf");     //import getDirectory() from ./util.ts
 
         await fs.mkdir(directory, { recursive: true });
         
@@ -53,6 +49,11 @@ const url = `${GLOBAL_URL}/${fileName}`;
 
 
     const response = await fetch(url);
+
+    if (response.status === 404) {
+    console.log(`PDF not found: ${url}`);
+    return;
+}
 
     if (!response.ok) {
         throw new Error(`HTTP error: ${response.status}`);
