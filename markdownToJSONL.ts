@@ -4,6 +4,18 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { MARKDOWN_DIR } from "./config.js";
 
+import {
+  buildDatasetRecord,
+  type ProblemMetadata
+} from "./datasetBuilder.js";
+
+
+const metadata: ProblemMetadata = {
+  materie: "fizica",
+  sursa_url: "",
+  fisier_sursa: "2024_ONF_10_subiect.pdf",
+  licenta: ""
+};
 
 const sectionRegex = /(?:^|\n)[ \t]*(?:#{1,6}[ \t]*)?(?:(?:[IVX]+|\d+)[ \t]*)?([A-Z])[ \t]*[.)][ \t]*(?:\([ \t]*\d+(?:[,.]\d+)?[ \t]*(?:p\.?|puncte?)[ \t]*\))?/g;
 
@@ -19,12 +31,15 @@ const PROFESSOR_REGEX =
 const AUTHORS_REGEX =
   /Subiect(?:e|ele)\s+(?:au\s+fost\s+)?propuse\s+de\s*:/i;
 
-function parseMarkdown(markdown: string, competition: "ONF" | "OJF"): ParsedProblem[] {
+function parseMarkdown(markdown: string, competition: "ONF" | "OJF", year: number
+): ParsedProblem[] {
   const problems: ParsedProblem[] = [];
 
   // 1. Extragerea metadatelor din antet
   const anMatch = markdown.match(/\b(19\d{2}|20\d{2})\b/);
-  const an = anMatch ? Number(anMatch[1]) : 0;
+  // const an = anMatch ? Number(anMatch[1]) : 0;
+  const an = year;
+
   // Observație: regexul poate identifica orice an din text. Ideal, căutarea se va face doar în antet, pentru a nu extrage un an menționat într-o problemă.
 
   const olimpiadaMatch = markdown.match(
@@ -241,26 +256,22 @@ const normalizedMarkdown = markdown
   .replace(/&nbsp;|&#32;/gi, " ");
 
 
-  const cleanedMarkdown = cleanMarkdown(normalizedMarkdown);
-const problems = parseMarkdown(cleanedMarkdown, "ONF");
-// console.log(JSON.stringify(problems, null, 2));
-// console.log(
-//   problems.map(problem => ({
-//     nr_problema: problem.nr_problema,
-//     titlu: problem.titlu,
-//     lungime_enunt: problem.enunt.length
-//   }))
-// );
+const cleanedMarkdown = cleanMarkdown(normalizedMarkdown);
+const problems = parseMarkdown(cleanedMarkdown, "ONF", 2024);
 
-// console.log(
-//   problems.map(problem => ({
-//     nr_problema: problem.nr_problema,
-//     lungime_enunt: problem.enunt.length,
-//     contineAntet: /MINISTERUL EDUCA/i.test(problem.enunt),
-//     contineSubsol: /secretizeaz/i.test(problem.enunt),
-//     continePagina: /Pagina\s+\d+\s+din\s+\d+/i.test(problem.enunt)
-//   }))
-// );
+const records = problems.map(problem =>
+  buildDatasetRecord(problem, metadata)
+);
+
+const outputPath = path.join(
+  process.cwd(),
+  "downloads",
+  "dataset",
+  "2024",
+  "ONF",
+  "10",
+  "2024_ONF_10_subiect.jsonl"
+);
 
 // console.log(
 //   problems.map(problem => ({
@@ -309,6 +320,10 @@ function cleanMarkdown(markdown: string): string {
       /^#{0,6}\s*MINISTERUL\s+EDUCA[ȚŢT]IEI[^\r\n]*/gim,
       ""
     )
+    .replace(
+  /^[ \t]*Proba\s+teoretic[ăa][ \t]*$/gim,
+  ""
+)
 
     // Eliminăm linia cu clasa
     .replace(
@@ -555,13 +570,38 @@ function extractAuthors(markdown: string): string[] {
 //   }, null, 2)
 // );
 
-console.log(
-  JSON.stringify(
-    problems.map(problem => ({
-      nr_problema: problem.nr_problema,
-      autori: problem.autori
-    })),
-    null,
-    2
-  )
-);
+
+async function saveToJSONL(
+  records: ReturnType<typeof buildDatasetRecord>[],
+  outputPath: string
+): Promise<void> {
+  await fs.mkdir(path.dirname(outputPath), {
+    recursive: true
+  });
+
+  const jsonl = records
+    .map(record => JSON.stringify(record))
+    .join("\n");
+
+  await fs.writeFile(
+    outputPath,
+    jsonl + "\n",
+    "utf-8"
+  );
+}
+
+// console.log(
+//   JSON.stringify(
+//     problems.map(problem => ({
+//       nr_problema: problem.nr_problema,
+//       autori: problem.autori
+//     })),
+//     null,
+//     2
+//   )
+// );
+
+
+await saveToJSONL(records, outputPath);
+
+console.log(`JSONL salvat: ${outputPath}`);
