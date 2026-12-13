@@ -1,6 +1,9 @@
 import { writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
+import fs from "node:fs/promises";
 
+import { GLOBAL_URL } from "./config.js";
+import type { config } from "node:process";
 
 const url = "https://cnic.ro/olimpiade/docs/2024_ONF_10_subiect.pdf";
 
@@ -27,26 +30,39 @@ console.log("Total URL-uri:", urls.length);     // total 512 urls
 console.log(urls.slice(0, 5));
 
 
-//   const url = "https://cnic.ro/olimpiade/";
-
-//   const response = await fetch(url);
-//   const html = await response.text();
-
-//   console.log(html);
-
-//   const pdfFiles = html.match(/[\w.-]+\.pdf/gi) ?? [];
-
-// console.log("PDF-uri găsite:", pdfFiles);
-// console.log("Număr PDF-uri:", pdfFiles.length);
-
-
-//   const response = await fetch(url, {
-//     method: "HEAD",
-//   });
-
-//   console.log("Status:", response.status);
-//   console.log("Content-Type:", response.headers.get("content-type"));
-//   console.log("Content-Length:", response.headers.get("content-length"));
 }
 
-main();
+async function downloadPdf(year: number, grade: number, competition: "OJF" | "ONF") {
+
+
+const fileName =  `${year}_OJF_${String(grade).padStart(2, "0")}_subiect.pdf`;
+const url = `${GLOBAL_URL}/${fileName}`;
+
+    console.log("Downloading from:", url);
+
+    const directory = path.join(
+        "downloads",
+        String(year),
+        competition,
+        String(grade),
+    );
+
+        await fs.mkdir(directory, { recursive: true });
+        
+        const outputPath = path.join(directory, fileName);
+
+
+    const response = await fetch(url);
+
+    if (!response.ok) {
+        throw new Error(`HTTP error: ${response.status}`);
+    }
+
+    const buffer = Buffer.from(await response.arrayBuffer());
+
+    await fs.writeFile(outputPath, buffer);
+
+}
+
+// main();
+await downloadPdf(1998, 10, "ONF");
