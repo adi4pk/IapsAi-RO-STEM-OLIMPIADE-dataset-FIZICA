@@ -16,7 +16,7 @@ def cropFigures(image_path, detections_path):
     output_dir = Path("figureDetection/output/crops")
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    padding = 15
+    padding = 25
 
     with Image.open(image_path) as image:
         image_width, image_height = image.size

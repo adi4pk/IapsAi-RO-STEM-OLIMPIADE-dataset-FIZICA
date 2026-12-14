@@ -2,3 +2,6 @@ node_modules/
 downloads/
 dist/
 .env
+.venv-yolo/
+figureDetection/output/
+models/*.pt
