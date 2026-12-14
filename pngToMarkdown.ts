@@ -9,8 +9,7 @@ const execFileAsync = promisify(execFile);
 
 
 // Converteste png in markdown cu Indra OCR
-async function pngToMarkdown(pngPath: string): Promise<string> {
-
+export async function pngToMarkdown(pngPath: string): Promise<string> {
     const { stdout, stderr } = await execFileAsync(
         "indra-ocr",
         [pngPath, "--math"],

@@ -1,6 +1,6 @@
 import type {ParsedProblem, ParsedSubpoint, ParsedHypothesis} from "./models/ParsedProblem.js";
 import fs from "node:fs/promises";
-
+import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { MARKDOWN_DIR } from "./config.js";
 
@@ -9,6 +9,9 @@ import {
   type ProblemMetadata
 } from "./datasetBuilder.js";
 
+import { associateFigures } from "./associateFigures.js";
+import { extractFigureCaption } from "./associateFigures.js";
+import { saveDatasetImages } from "./saveDatasetImages.js";
 
 const metadata: ProblemMetadata = {
   materie: "fizica",
@@ -19,7 +22,6 @@ const metadata: ProblemMetadata = {
 
 const sectionRegex = /(?:^|\n)[ \t]*(?:#{1,6}[ \t]*)?(?:(?:[IVX]+|\d+)[ \t]*)?([A-Z])[ \t]*[.)][ \t]*(?:\([ \t]*\d+(?:[,.]\d+)?[ \t]*(?:p\.?|puncte?)[ \t]*\))?/g;
 
-
   const SUBPOINT_REGEX = /(?:^|[\s;])([a-h])[.)]\s+(?=[A-ZĂÂÎȘȚ])/g;
   const HYPOTHESIS_REGEX = /(?:^|\s)(i{1,3}|iv|v)\)\s+/gi;
 const FINAL_REQUIREMENT_REGEX =
@@ -27,6 +29,7 @@ const FINAL_REQUIREMENT_REGEX =
 
 const PROFESSOR_REGEX =
   /\bProf\.?\s+(?:dr\.?\s+)?([A-ZĂÂÎȘŞȚŢÄÖÜ-]+(?:\s+[A-ZĂÂÎȘŞȚŢÄÖÜ-]+)*\s+[A-ZĂÂÎȘŞȚŢÄÖÜ][a-zăâîșşțţäöü-]+(?:-[A-ZĂÂÎȘŞȚŢÄÖÜ]?[a-zăâîșşțţäöü-]+)*)/gu;
+
 
 const AUTHORS_REGEX =
   /Subiect(?:e|ele)\s+(?:au\s+fost\s+)?propuse\s+de\s*:/i;
@@ -126,8 +129,8 @@ console.log(
   // Pentru documentele cu numerotare simplă 1., 2., 3., vom avea nevoie de o regulă contextuală separată.
 
   // 3. TITLUL SUBIECTULUI
-  const titleRegex = /^(?:#{1,6}\s*)?(?:Subiectul(?:\s+nr\.?)?|Problema)\s+(?:[IVX]+|\d+)\s*[.:\-–]\s*(.+)$/im;
-  
+const titleRegex =
+  /^(?:#{1,6}\s*)?(?:Subiectul(?:\s+nr\.?)?|Problema)\s+(?:[IVX]+|\d+)[^\r\n]*\r?\n\s*#{1,6}[ \t]+([^\r\n]+)/im;  
 
   // AUTHORS X
   const autori = extractAuthors(markdown);
@@ -179,6 +182,10 @@ const enunt = authorsMatch?.index !== undefined ? section.slice(0, authorsMatch.
 
 const subpuncte = extractSections(enunt);
 
+if (subpuncte.length === 0) {
+  const { subpuncte: directSubpoints } = extractSubpoints(enunt);
+  subpuncte.push(...directSubpoints);
+}
 const problem: ParsedProblem = {
   an,
   etapa,
@@ -258,10 +265,58 @@ const normalizedMarkdown = markdown
 
 const cleanedMarkdown = cleanMarkdown(normalizedMarkdown);
 const problems = parseMarkdown(cleanedMarkdown, "ONF", 2025);
+for (const problem of problems) {
+  problem.clasa = 10;
+}
 
-const records = problems.map(problem =>
+
+const cropsDir = path.join(
+  process.cwd(),
+  "figureDetection",
+  "output",
+  "crops"
+);
+
+const files = await readdir(cropsDir);
+
+const figures: { path: string; caption: string }[] = [];
+
+for (const file of files) {
+  if (!/^2025_ONF_10_subiect-\d+_fig\d+\.png$/.test(file)) {
+    continue;
+  }
+
+  const imagePath = path.join(cropsDir, file);
+  const caption = await extractFigureCaption(imagePath);
+
+  if (!caption) continue;
+
+  figures.push({
+    path: imagePath,
+    caption,
+  });
+}
+
+console.log("Figures:", figures);
+
+const problemsWithFigures = associateFigures(problems, figures);
+
+const problemsWithSavedImages =
+  await saveDatasetImages(problemsWithFigures);
+
+const records = problemsWithSavedImages.map(problem =>
   buildDatasetRecord(problem, metadata)
 );
+
+
+// console.log(
+//   problemsWithFigures.map(problem => ({
+//     nr_problema: problem.nr_problema,
+//     imagini: problem.imagini,
+//     are_figura: problem.are_figura
+//   }))
+// );
+
 
 const outputPath = path.join(
   process.cwd(),
@@ -282,34 +337,7 @@ const outputPath = path.join(
 // );
 
 
-// console.log(
-//   problems.map(problem => ({
-//     nr_problema: problem.nr_problema,
-//     sectiuni: problem.subpuncte?.map(s => ({
-//       identificator: s.identificator,
-//       lungime_enunt: s.enunt.length,
-//       inceput: s.enunt.slice(0, 80),
-//       sfarsit: s.enunt.slice(-80)
-//     }))
-//   }))
-// );
 
-
-// console.log(
-//   JSON.stringify(
-//     problems.map(problem => ({
-//       nr_problema: problem.nr_problema,
-//       sectiuni: problem.subpuncte?.map(s => ({
-//         identificator: s.identificator,
-//         lungime_enunt: s.enunt.length,
-//         inceput: s.enunt.slice(0, 100),
-//         sfarsit: s.enunt.slice(-100)
-//       }))
-//     })),
-//     null,
-//     2
-//   )
-// );
 
 
 function cleanMarkdown(markdown: string): string {
@@ -353,8 +381,24 @@ function extractSections(subjectText: string): ParsedSubpoint[] {
   const normalizedText = normalizeSectionMarkers(subjectText);
 
   const matches = [
-    ...normalizedText.matchAll(sectionRegex)
-  ];
+  ...normalizedText.matchAll(sectionRegex)
+].filter(match => {
+  const start = match.index! + match[0].length;
+
+  const restOfLine = normalizedText
+    .slice(start)
+    .split("\n")[0]
+    ?.trim() ?? "";
+
+  const hasPoints =
+    /\(\s*\d+(?:[,.]\d+)?\s*(?:p\.?|puncte?)\s*\)/i
+      .test(restOfLine);
+
+  const looksLikeFormula =
+    /^[A-Za-z]{1,3}\s*\(\d+\)/.test(restOfLine);
+
+  return hasPoints || !looksLikeFormula;
+});
 
   const sections: ParsedSubpoint[] = [];
 
@@ -588,6 +632,7 @@ async function saveToJSONL(
     jsonl + "\n",
     "utf-8"
   );
+  console.log("JSONL salvat la:", outputPath);
 }
 
 // console.log(
@@ -604,4 +649,12 @@ async function saveToJSONL(
 
 await saveToJSONL(records, outputPath);
 
-console.log(`JSONL salvat: ${outputPath}`);
+// console.log(`JSONL salvat: ${outputPath}`);
+
+
+// const caption = await extractFigureCaption(
+//   "figureDetection/output/crops/2025_ONF_10_subiect-6_fig2.png"
+// );
+
+// console.log("Caption:", caption);
+

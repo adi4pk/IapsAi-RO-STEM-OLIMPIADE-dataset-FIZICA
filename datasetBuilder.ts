@@ -19,7 +19,7 @@ export function buildDatasetRecord(
     `fizica-${problem.an}-${etapaCod}-${problem.clasa}-p${problem.nr_problema}`;
 
     // Detectăm referințele la figuri din enunț
-  const areFigura = /\bfigur[ăa]\s*[IVXIl1-9]+\s*[.,]?\s*\d+/i.test(problem.enunt);
+  const areFigura = /\bfigur[ăa]\s*(?:[IVX]+[.,]?\d+|[A-Z]\d+|\d+)\b/i.test(problem.enunt);
 
 
   return {
@@ -38,7 +38,7 @@ export function buildDatasetRecord(
 
     autori: problem.autori ?? [],
     imagini: problem.imagini ?? [],
-    are_figura: problem.are_figura ?? areFigura,
+    are_figura: problem.are_figura === true || areFigura, //are_figura: problem.are_figura ?? areFigura, -- o valoare false stabilită anterior nu va anula detectarea unei referințe în enunț.
     sursa_url: metadata.sursa_url,
     fisier_sursa: metadata.fisier_sursa,
     sursa_originala: problem.sursa_originala ?? "cnic",

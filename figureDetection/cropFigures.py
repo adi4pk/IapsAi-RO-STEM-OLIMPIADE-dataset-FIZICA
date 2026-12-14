@@ -10,18 +10,20 @@ def cropFigures(image_path, detections_path):
 
     with open(detections_path, "r", encoding="utf-8") as f:
         detections = json.load(f)
-    print("Total detections:", len(detections))
-    print("Classes:", [d["class"] for d in detections])
 
     output_dir = Path("figureDetection/output/crops")
     output_dir.mkdir(parents=True, exist_ok=True)
 
+    captions_dir = Path("figureDetection/output/captions")
+    captions_dir.mkdir(parents=True, exist_ok=True)
+
     padding = 25
+
+    saved_figures = []
 
     with Image.open(image_path) as image:
         image_width, image_height = image.size
 
-        # Excludem provizoriu regiunea superioara a paginii.
         header_limit = image_height * 0.13
 
         figures = [
@@ -31,30 +33,49 @@ def cropFigures(image_path, detections_path):
             and detection["bbox"][1] > header_limit
         ]
 
-        print("Image height:", image_height)
-        print("Header limit:", header_limit)
-        print("Figures after filtering:", len(figures))
-
         captions = [
             detection
             for detection in detections
             if detection["class"] == "figure_caption"
+
+            
         ]
 
-        # Ordonam figurile de sus in jos.
+        captions = [
+        caption
+            for caption in captions
+            if caption["bbox"][1] < image_height * 0.90
+]
+
+        for index, caption in enumerate(captions, start=1):
+            cx1, cy1, cx2, cy2 = caption["bbox"]
+
+        caption_crop = image.crop((
+            max(0, int(cx1 - 10)),
+            max(0, int(cy1 - 10)),
+            min(image_width, int(cx2 + 10)),
+            min(image_height, int(cy2 + 10))
+    ))
+
+        caption_crop.save(
+        captions_dir / f"{image_path.stem}_caption{index}.png"
+    )
+
+        print("Detected captions:", len(captions))
+        print("Caption boxes:", [c["bbox"] for c in captions])
+
         figures.sort(key=lambda fig: fig["bbox"][1])
 
         used_captions = set()
-        saved_figures = []
 
         for index, figure in enumerate(figures, start=1):
             x1, y1, x2, y2 = figure["bbox"]
 
-            # Cautam legenda aflata sub figura.
             best_caption = None
             best_caption_index = None
             best_distance = float("inf")
 
+            # Cautam legenda cea mai apropiata sub figura
             for caption_index, caption in enumerate(captions):
                 if caption_index in used_captions:
                     continue
@@ -77,9 +98,23 @@ def cropFigures(image_path, detections_path):
                     best_caption_index = caption_index
                     best_distance = distance
 
-            # Extindem decupajul pentru legenda asociata.
+            # Salvam legenda separat si o includem in figura
             if best_caption is not None:
                 cx1, cy1, cx2, cy2 = best_caption["bbox"]
+
+                caption_crop = image.crop((
+                    max(0, int(cx1 - 10)),
+                    max(0, int(cy1 - 10)),
+                    min(image_width, int(cx2 + 10)),
+                    min(image_height, int(cy2 + 10))
+                ))
+
+                caption_path = (
+                    captions_dir
+                    / f"{image_path.stem}_fig{index}_caption.png"
+                )
+
+                caption_crop.save(caption_path)
 
                 x1 = min(x1, cx1)
                 y2 = max(y2, cy2)
@@ -87,7 +122,7 @@ def cropFigures(image_path, detections_path):
 
                 used_captions.add(best_caption_index)
 
-            # Adaugam padding si respectam limitele imaginii.
+            # Adaugam padding si limitam coordonatele
             x1 = max(0, int(x1 - padding))
             y1 = max(0, int(y1 - padding))
             x2 = min(image_width, int(x2 + padding + 1))
@@ -99,7 +134,8 @@ def cropFigures(image_path, detections_path):
             cropped_image = image.crop((x1, y1, x2, y2))
 
             output_path = (
-                output_dir / f"{image_path.stem}_fig{index}.png"
+                output_dir
+                / f"{image_path.stem}_fig{index}.png"
             )
 
             cropped_image.save(output_path)
