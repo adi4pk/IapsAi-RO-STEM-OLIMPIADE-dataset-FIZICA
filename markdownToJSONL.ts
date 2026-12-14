@@ -13,7 +13,7 @@ import {
 const metadata: ProblemMetadata = {
   materie: "fizica",
   sursa_url: "",
-  fisier_sursa: "2024_ONF_10_subiect.pdf",
+  fisier_sursa: "2025_ONF_10_subiect.pdf",
   licenta: ""
 };
 
@@ -245,7 +245,7 @@ function parseSubjectNumber(value: string): number {
 
 
 const markdown = await fs.readFile(
-  path.join(MARKDOWN_DIR, "2024", "ONF", "10", "2024_ONF_10_subiect.md"),
+  path.join(MARKDOWN_DIR, "2025", "ONF", "10", "2025_ONF_10_subiect.md"),
   "utf-8"
 );
 
@@ -257,7 +257,7 @@ const normalizedMarkdown = markdown
 
 
 const cleanedMarkdown = cleanMarkdown(normalizedMarkdown);
-const problems = parseMarkdown(cleanedMarkdown, "ONF", 2024);
+const problems = parseMarkdown(cleanedMarkdown, "ONF", 2025);
 
 const records = problems.map(problem =>
   buildDatasetRecord(problem, metadata)
@@ -267,10 +267,10 @@ const outputPath = path.join(
   process.cwd(),
   "downloads",
   "dataset",
-  "2024",
+  "2025",
   "ONF",
   "10",
-  "2024_ONF_10_subiect.jsonl"
+  "2025_ONF_10_subiect.jsonl"
 );
 
 // console.log(
