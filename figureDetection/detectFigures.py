@@ -4,11 +4,14 @@ import json
 
 from pathlib import Path
 
+## 2
+# ruleaza local DocLayout-YOLO pe CPU si salveaza coordonatele detectate în JSON.
+
 MODEL_PATH = "models/doclayout_yolo_docstructbench_imgsz1024.pt"
 
 model = YOLOv10(MODEL_PATH)
 
-image_path = sys.argv[1]
+image_path = sys.argv[1]        ## detectFigures.py primește pathul
 
 results = model.predict(
     source=image_path,

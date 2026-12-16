@@ -110,6 +110,6 @@ async function saveMarkdown(
 
 
 // Test
-const markdownPath = await pngFolderToMarkdown(2025, 10, "ONF");
+const markdownPath = await pngFolderToMarkdown(2026, 10, "ONF");
 
 console.log(`Markdown saved: ${markdownPath}`);

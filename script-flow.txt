@@ -1,0 +1,93 @@
+$env:NODE_TLS_REJECT_UNAUTHORIZED="0"
+
+
+
+
+#### PLACEHOLDERS - MANUAL #######
+index.ts - 1 placeholder ## await downloadPdf(year, 10, "ONF");
+
+renderPdfToPng - 1 placeholder ## await convertPdfToPng(year, 10, "ONF");
+
+pngToMarkdown - 1 placeholder ## const markdownPath = await pngFolderToMarkdown(2026, 10, "ONF");
+
+PYTHON python figureDetection/processFigures.py downloads/png/2026/ONF/10 - 1 placeholder
+
+markdownToJSONL.ts - 7 placeholders
+
+###################################
+
+
+
+Get-History -Count 5                                                                                                                                           
+npx tsx .\index.ts  
+npx tsx .\renderPdfToPng.ts
+npx tsx .\pngToMarkdown.ts   
+ 
+python figureDetection/processFigures.py downloads/png/2026/ONF/10                                                                                             
+ npx tsx .\markdownToJSONL.ts   
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+guideline flow - executie
+
+npx tsx .\file
+
+
+1. .\.venv-yolo\Scripts\Activate.ps1
+2. python figureDetection/processFigures.py downloads/png/2025/ONF/10
+
+
+- python figureDetection/processFigures.py downloads/png/2025/ONF/10 --force
+
+-- deactivate Python env - deactivate
+
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+FIGURE_DIR = PROJECT_ROOT / "figureDetection"
+
+DETECT_SCRIPT = FIGURE_DIR / "detectFigures.py"
+CROP_SCRIPT = FIGURE_DIR / "cropFigures.py"
+
+
+
+sys.executable indică executabilul Python curent.
+str(DETECT_SCRIPT) indică scriptul care trebuie executat.
+str(image_path) transmite imaginea PNG ca argument.
+
+
+
+processFigures.py
+
+Găsește imaginile PNG.
+Pornește detectFigures.py.
+Așteaptă finalizarea detectării.
+Pornește cropFigures.py.
+Preia rezultatele și salvează starea procesării.
+Trece la următoarea imagine.
+
+
+-----
+Cele trei scripturi nu comunică prin importarea funcțiilor Python.
+
+În schimb, processFigures.py pornește celelalte scripturi ca procese Python separate.
+
+De aceea, modelul YOLO este încărcat din nou la fiecare imagine.
+
+Pe scurt: processFigures.py știe ce scripturi să apeleze deoarece le are căile definite în DETECT_SCRIPT și CROP_SCRIPT, iar subprocess.run() le execută efectiv.
+
+
+subprocess modul Python ce permite unui program să pornească și să execute alte programe sau comenzi din terminal.

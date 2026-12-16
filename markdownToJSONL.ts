@@ -16,7 +16,7 @@ import { saveDatasetImages } from "./saveDatasetImages.js";
 const metadata: ProblemMetadata = {
   materie: "fizica",
   sursa_url: "",
-  fisier_sursa: "2025_ONF_10_subiect.pdf",
+  fisier_sursa: "2026_ONF_10_subiect.pdf",
   licenta: ""
 };
 
@@ -43,13 +43,12 @@ function parseMarkdown(markdown: string, competition: "ONF" | "OJF", year: numbe
   // const an = anMatch ? Number(anMatch[1]) : 0;
   const an = year;
 
-  // Observație: regexul poate identifica orice an din text. Ideal, căutarea se va face doar în antet, pentru a nu extrage un an menționat într-o problemă.
-
+  // Observație: regexul poate identifica orice an din text. Ideal, cautarea se va face doar in antet, pentru a nu extrage un an menționat intr-o problema.
   const olimpiadaMatch = markdown.match(
     /Olimpiada\s+(?:Națională\s+)?de\s+Fizică/i,
   );
   const olimpiada = olimpiadaMatch?.[0] ?? "";
-  // Acest regex acceptă și variantele cu diacritice dacă normalizăm textul înainte.
+  // Acest regex accepta si variantele cu diacritice daca normalizam textul inainte.
 
   const clasaMatch = markdown.match(
     /\bClasa\s+(?:a\s+)?(VIII|VII|VI|V|IX|XII|XI|X|1[0-2]|[5-9])(?:-a)?\b/i,
@@ -68,9 +67,9 @@ function parseMarkdown(markdown: string, competition: "ONF" | "OJF", year: numbe
 
   const clasaRaw = clasaMatch?.[1]?.toUpperCase();
   const clasa = clasaRaw ? (romanToNumber[clasaRaw] ?? Number(clasaRaw)) : 0;
-  // Atenție: ordinea alternativelor romane contează. VIII trebuie verificat înainte de VI, de exemplu.
+  // Atentie: ordinea alternativelor romane conteaza. VIII trebuie verificat inainte de VI, de exemplu.
 
-  // etapa competiției
+  // etapa competitiei
   const etapaMatch = markdown.match(
     /\b(?:Etapa\s+)?(județeană|judeteana|națională|nationala)\b/i,
   );
@@ -80,27 +79,18 @@ function parseMarkdown(markdown: string, competition: "ONF" | "OJF", year: numbe
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
 
-  // const etapa =
-  //   etapaRaw === "judeteana"
-  //     ? "judeteana"
-  //     : etapaRaw === "nationala"
-  //       ? "nationala"
-  //       : undefined;
-
   const etapa: ParsedProblem["etapa"] =
   competition === "ONF" ? "nationala" : "judeteana";
-  //Dacă etapa nu apare explicit, putem utiliza competition din argumentele scraperului.
+  //Daca etapa nu apare explicit, putem utiliza competition din argumentele scraperului.
 
-  //proba teoretică
+  //proba teoretica
   const probaMatch = markdown.match(/\bProba\s+teoretic[ăa]\b/i);
   const probaTeoretica = Boolean(probaMatch);
 
   // 2. IDENTIFICAREA SUBIECTELOR///////////
   const SUBJECT_REGEX = /^\s*(?:#{1,6}\s*)?(?:Subiectul(?:\s+nr\.?)?|Problema)\s*([IVX]+|\d+)\s*(?:[.:)\-–])?/gim;
-  // Fiecare rezultat conține: match[0]: marcajul complet. |  match[1]: numărul roman sau arab. |  match.index: poziția în Markdown.
-  // Putem folosi aceste poziții pentru a delimita subiectele.
-
-
+  // Fiecare rezultat contine: match[0]: marcajul complet. |  match[1]: numarul roman sau arab. |  match.index: pozitia in Markdown.
+  // Putem folosi aceste pozitii pentru a delimita subiectele.
 
 
 const subjectMatches = [
@@ -123,10 +113,10 @@ console.log(
   }))
 );
 
-  //// păstrăm integral conținutul fiecărui subiect, inclusiv secțiunile A, B, C și formulele.
+  //// pastram integral continutul fiecarui subiect, inclusiv sectiunile A, B, C si formulele.
 
-  /// Limitare: acest regex presupune că marcajul subiectului apare la începutul unei linii.
-  // Pentru documentele cu numerotare simplă 1., 2., 3., vom avea nevoie de o regulă contextuală separată.
+  /// Limitare: regex-ul curent presupune ca marcajul subiectului apare la inceputul unei linii.
+  // Pentru documentele cu numerotare simpla 1., 2., 3., vom avea nevoie de o regula contextuala separata.
 
   // 3. TITLUL SUBIECTULUI
 const titleRegex =
@@ -148,7 +138,7 @@ const titleRegex =
     const punctaje = pointsMatches.map((match) => Number(match[1]?.replace(",", ".") ?? 0));
 
 
-  // 5. Identificarea secțiunilor A, B, C
+  // 5. Identificarea sectiunilor A, B, C
   // const sectionRegex = /(?:^|\n)[ \t]*(?:#{1,6}[ \t]*)?(?:(?:[IVX]+|\d+)[ \t]*)?([A-Z])[ \t]*[.)][ \t]*(?:\([ \t]*\d+(?:[,.]\d+)?[ \t]*(?:p\.?|puncte?)[ \t]*\))?/g;    
   const sectionMatches = [
   ...section.matchAll(sectionRegex)
@@ -160,7 +150,7 @@ const titleRegex =
   ...section.matchAll(subpointRegex)
 ];
 
-const inlineSubpointRegex = /(?:^|[;:]\s+)([a-z])\s*[.)]\s+/gm;     // -- pentru subpuncte în interiorul paragrafelor
+const inlineSubpointRegex = /(?:^|[;:]\s+)([a-z])\s*[.)]\s+/gm;     // -- pentru subpuncte in interiorul paragrafelor
 
 const index = sections.indexOf(section);
 
@@ -205,7 +195,7 @@ problems.push(problem);
 // 7. Identificarea autorilor
 // "Subiectele au fost propuse de:..."
 
-      //NOTE: Trebuie mai întâi să vedem cum sunt formatați autorii în documentele reale.
+      //NOTE: Trebuie mai intai sa verificam cum sunt formatati autorii in documentele reale.
 
 const authorsMatch = AUTHORS_REGEX.exec(markdown);
 
@@ -218,10 +208,10 @@ const autoriRaw = authorsMatch
 // IMPORTANT: Subsolul marchează sfârșitul unei pagini, nu sfârșitul unui subiect. --> Nu vom încheia automat subiectul când întâlnim această expresie.
 const footerRegex = /^.*\bsecretizeaz[ăa]\b.*$/gim;
 
-// 9. Identificarea foilor de răspuns
+// 9. Identificarea foilor de raspuns
 const answerSheetRegex = /^\s*(?:#{1,6}\s*)?Foaie\s+de\s+r[ăa]spuns\s*$/im;     //- -> Dacă identificăm această expresie, marcăm pagina ca posibilă foaie de răspuns.
 
-// 10. Păstrarea formulelor
+// 10. Pastrarea formulelor
 const latexRegex = /\$\$[\s\S]*?\$\$|\$(?:\\.|[^$\\])+\$/g;      //Acesta identifică formule delimitate prin $...$ și $$...$$.   -- NU acoperă toate formele LaTeX, precum \(...\) sau \[...\], și nici formulele deteriorate de OCR.
 
 
@@ -252,7 +242,7 @@ function parseSubjectNumber(value: string): number {
 
 
 const markdown = await fs.readFile(
-  path.join(MARKDOWN_DIR, "2025", "ONF", "10", "2025_ONF_10_subiect.md"),
+  path.join(MARKDOWN_DIR, "2026", "ONF", "10", "2026_ONF_10_subiect.md"),
   "utf-8"
 );
 
@@ -263,8 +253,10 @@ const normalizedMarkdown = markdown
   .replace(/&nbsp;|&#32;/gi, " ");
 
 
-const cleanedMarkdown = cleanMarkdown(normalizedMarkdown);
-const problems = parseMarkdown(cleanedMarkdown, "ONF", 2025);
+const cleanedMarkdown = cleanMarkdown(normalizedMarkdown)
+  .replace(/\bSUBIECTUL\s+Il(?=\s*:)/gi, "SUBIECTUL II")
+  .replace(/\bSUBIECTUL\s+Ill(?=\s*:)/gi, "SUBIECTUL III");
+const problems = parseMarkdown(cleanedMarkdown, "ONF", 2026);
 for (const problem of problems) {
   problem.clasa = 10;
 }
@@ -282,21 +274,18 @@ const files = await readdir(cropsDir);
 const figures: { path: string; caption: string }[] = [];
 
 for (const file of files) {
-  if (!/^2025_ONF_10_subiect-\d+_fig\d+\.png$/.test(file)) {
+  if (!/^2026_ONF_10_subiect-\d+_fig\d+\.png$/.test(file)) {
     continue;
   }
 
   const imagePath = path.join(cropsDir, file);
   const caption = await extractFigureCaption(imagePath);
 
-  if (!caption) continue;
-
-  figures.push({
+figures.push({
     path: imagePath,
-    caption,
-  });
+    caption: caption ?? "",
+});
 }
-
 console.log("Figures:", figures);
 
 const problemsWithFigures = associateFigures(problems, figures);
@@ -309,32 +298,15 @@ const records = problemsWithSavedImages.map(problem =>
 );
 
 
-// console.log(
-//   problemsWithFigures.map(problem => ({
-//     nr_problema: problem.nr_problema,
-//     imagini: problem.imagini,
-//     are_figura: problem.are_figura
-//   }))
-// );
-
-
 const outputPath = path.join(
   process.cwd(),
   "downloads",
   "dataset",
-  "2025",
+  "2026",
   "ONF",
   "10",
-  "2025_ONF_10_subiect.jsonl"
+  "2026_ONF_10_subiect.jsonl"
 );
-
-// console.log(
-//   problems.map(problem => ({
-//     nr_problema: problem.nr_problema,
-//     inceput: problem.enunt.slice(0, 200),
-//     sfarsit: problem.enunt.slice(-300)
-//   }))
-// );
 
 
 
@@ -343,7 +315,7 @@ const outputPath = path.join(
 function cleanMarkdown(markdown: string): string {
   return markdown
     .replace(/\r\n?/g, "\n")
-    // Eliminăm antetul ministerului și al olimpiadei
+    // eliminam antetul ministerului si al olimpiadei
     .replace(
       /^#{0,6}\s*MINISTERUL\s+EDUCA[ȚŢT]IEI[^\r\n]*/gim,
       ""
@@ -353,25 +325,25 @@ function cleanMarkdown(markdown: string): string {
   ""
 )
 
-    // Eliminăm linia cu clasa
+    // eliminam linia cu clasa
     .replace(
       /^\s*Clasa\s+a\s+(?:[IVX]+|\d+)-a\s*$/gim,
       ""
     )
 
-    // Eliminăm numărul paginii
+    // eliminam numarul paginii
     .replace(
       /^\s*Pagina\s+\d+\s+din\s+\d+\s*$/gim,
       ""
     )
 
-    // Eliminăm instrucțiunile administrative 1-5
+    // eliminam instructiunile administrative 1-5
     .replace(
       /^\s*[1-5]\.\s*(?:Fiecare dintre subiectele|În cadrul unui subiect|Durata probei|Elevii au dreptul|Fiecare subiect se notează)[^\r\n]*/gim,
       ""
     )
 
-    // Eliminăm liniile goale în exces
+    // eliminam liniile goale in exces
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
@@ -459,7 +431,7 @@ function extractHypotheses(sectionText: string): ParsedHypothesis[] {
     const start = match.index + match[0].length;
     let end = matches[i + 1]?.index ?? sectionText.length;
 
-// Verificăm dacă suntem la ultima ipoteză
+// Verificam dacă suntem la ultima ipoteza
 if (i === matches.length - 1) {
   const remainingText = sectionText.slice(start);
 
@@ -559,60 +531,6 @@ function extractAuthors(markdown: string): string[] {
     .filter((name): name is string => Boolean(name));
 }
 
-// console.log(
-//   JSON.stringify(
-//     problems.map(problem => ({
-//       nr_problema: problem.nr_problema,
-//       sectiuni: problem.subpuncte?.map(section => ({
-//         identificator: section.identificator,
-//         lungime_context: section.enunt.length,
-//         subpuncte: section.subpuncte?.map(subpoint => ({
-//           identificator: subpoint.identificator,
-//           inceput: subpoint.enunt.slice(0, 80),
-//           sfarsit: subpoint.enunt.slice(-80)
-//         }))
-//       }))
-//     })),
-//     null,
-//     2
-//   )
-// );
-
-
-// console.log(
-//   JSON.stringify(
-//     problems.map(problem => ({
-//       nr_problema: problem.nr_problema,
-//       sectiuni: problem.subpuncte?.map(section => ({
-//         identificator: section.identificator,
-//         subpuncte: section.subpuncte?.map(s => s.identificator),
-//         // ipoteze: section.ipoteze?.map(i => ({
-//         //   identificator: i.identificator,
-//         //   enunt: i.enunt.slice(0, 100)
-//         // }))
-
-//         ipoteze: section.ipoteze?.map(i => ({
-//         identificator: i.identificator,
-//         enunt: i.enunt
-// }))
-//       }))
-//     })),
-//     null,
-//     2
-//   )
-// );
-
-
-// const sectionC = problems
-//   .find(p => p.nr_problema === 3)
-//   ?.subpuncte?.find(s => s.identificator === "C");
-
-// console.log(
-//   JSON.stringify({
-//     enunt: sectionC?.enunt,
-//     ipoteze: sectionC?.ipoteze
-//   }, null, 2)
-// );
 
 
 async function saveToJSONL(
@@ -635,26 +553,8 @@ async function saveToJSONL(
   console.log("JSONL salvat la:", outputPath);
 }
 
-// console.log(
-//   JSON.stringify(
-//     problems.map(problem => ({
-//       nr_problema: problem.nr_problema,
-//       autori: problem.autori
-//     })),
-//     null,
-//     2
-//   )
-// );
-
 
 await saveToJSONL(records, outputPath);
 
-// console.log(`JSONL salvat: ${outputPath}`);
 
-
-// const caption = await extractFigureCaption(
-//   "figureDetection/output/crops/2025_ONF_10_subiect-6_fig2.png"
-// );
-
-// console.log("Caption:", caption);
 

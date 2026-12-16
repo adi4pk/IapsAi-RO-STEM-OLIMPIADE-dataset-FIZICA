@@ -8,6 +8,9 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 FIGURE_DIR = PROJECT_ROOT / "figureDetection"
 
+### SCRIPT ###
+
+# stabileste caile catre cele doua fisiere Python.
 DETECT_SCRIPT = FIGURE_DIR / "detectFigures.py"
 CROP_SCRIPT = FIGURE_DIR / "cropFigures.py"
 
@@ -15,6 +18,7 @@ JSON_DIR = FIGURE_DIR / "output" / "json"
 STATE_DIR = FIGURE_DIR / "output" / "state"
 
 
+## 1
 ## Procesarea paginilor cu subprocess reîncarcă modelul YOLO pentru fiecare imagine.
 
 def processFigures(input_dir, force=False):
